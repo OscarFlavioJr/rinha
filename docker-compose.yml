@@ -1,61 +1,73 @@
-version: "3.8"
-
 services:
   mongo:
     image: mongo:7.0
-    container_name: rinha-mongo
-    command: --wiredTigerCacheSizeGB 0.25
+    hostname: mongo
+    command: --wiredTigerCacheSizeGB 0.25 --maxConns 200
     volumes:
       - mongo-data:/data/db
     networks:
       - rinha
+    deploy:
+      resources:
+        limits:
+          cpus: "0.7"
+          memory: "1.5GB"
 
   api1:
     build: .
-    container_name: rinha-api1
+    hostname: api1
     depends_on:
       - mongo
     environment:
       - MONGO_URL=mongodb://mongo:27017/rinha
       - PORT=3000
+      - NODE_ENV=production
+    expose:
+      - "3000"
     networks:
       - rinha
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.3"
+          memory: "0.6GB"
 
   api2:
     build: .
-    container_name: rinha-api2
+    hostname: api2
     depends_on:
       - mongo
     environment:
       - MONGO_URL=mongodb://mongo:27017/rinha
       - PORT=3000
+      - NODE_ENV=production
+    expose:
+      - "3000"
     networks:
       - rinha
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.3"
+          memory: "0.6GB"
 
   nginx:
     image: nginx:alpine
-    container_name: rinha-nginx
-    depends_on:
-      api1:
-        condition: service_healthy
-      api2:
-        condition: service_healthy
+    hostname: nginx
     volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api1
+      - api2
     ports:
       - "9999:9999"
     networks:
       - rinha
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: "0.3GB"
 
 networks:
   rinha:

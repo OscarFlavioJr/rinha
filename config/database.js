@@ -1,25 +1,44 @@
 const { MongoClient } = require("mongodb");
 
-const uri = process.env.mongo_uri;
-
-const client = new MongoClient(uri, {
-  maxPoolSize: 20,
-  minPoolSize: 5,
-});
-
+let client;
 let db;
 
-async function connectDB() {
-  if (!db) {
-    await client.connect();
-    db = client.db("rinha_backend");
+const connectDB = async () => {
+  if (db) return db;
 
+  try {
+    const uri = process.env.MONGO_URL || "mongodb://mongo:27017/rinha";
+
+    client = new MongoClient(uri, {
+      maxPoolSize: 50,
+      minPoolSize: 5,
+      maxIdleTimeMS: 30000,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+    });
+
+    await client.connect();
+    db = client.db();
+
+    console.log("✅ MongoDB conectado");
+
+    // Criar índices
     await db
       .collection("pessoas")
       .createIndex({ apelido: 1 }, { unique: true });
-  }
+    await db.collection("pessoas").createIndex({
+      nome: "text",
+      apelido: "text",
+      stack: "text",
+    });
 
-  return db;
-}
+    console.log("✅ Índices criados");
+
+    return db;
+  } catch (error) {
+    console.error("❌ Erro MongoDB:", error);
+    process.exit(1);
+  }
+};
 
 module.exports = { connectDB };

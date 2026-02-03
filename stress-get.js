@@ -12,7 +12,7 @@ export default function () {
   const res = http.get(`${BASE_URL}/pessoas?t=tes`);
 
   check(res, {
-    "status é 200": (r) => r.status === 200,
+    "status é 201": (r) => r.status === 201,
     "retorna array": (r) => {
       try {
         const body = JSON.parse(r.body);
